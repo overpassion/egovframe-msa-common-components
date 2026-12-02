@@ -8,10 +8,7 @@ import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import egovframework.com.uss.olp.qmc.entity.QQustnrIem;
 import egovframework.com.uss.olp.qmc.entity.QQustnrRspnsResult;
-import egovframework.com.uss.olp.qmc.entity.QestnrInfo;
-import egovframework.com.uss.olp.qmc.entity.QestnrInfoId;
 import egovframework.com.uss.olp.qmc.entity.QustnrRspnsResult;
-import egovframework.com.uss.olp.qmc.repository.EgovQestnrInfoRepository;
 import egovframework.com.uss.olp.qmc.repository.EgovQustnrRspnsResultRepository;
 import egovframework.com.uss.olp.qmc.service.EgovQustnrRspnsResultService;
 import egovframework.com.uss.olp.qmc.service.QestnrInfoVO;
@@ -24,7 +21,6 @@ import org.springframework.util.ObjectUtils;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service("qmcEgovQustnrRspnsResultService")
@@ -32,12 +28,11 @@ import java.util.stream.Collectors;
 public class EgovQustnrRspnsResultServiceImpl extends EgovAbstractServiceImpl implements EgovQustnrRspnsResultService {
 
     private final EgovQustnrRspnsResultRepository repository;
-    private final EgovQestnrInfoRepository qestnrInfoRepository;
     private final JPAQueryFactory queryFactory;
 
     @Override
     public List<QustnrRspnsResultMCStatsDTO> qustnrRspnsResultMCStats(QestnrInfoVO qestnrInfoVO, Map<String, String> userInfo) {
-        assertQestnrOwner(qestnrInfoVO.getQustnrTmplatId(), qestnrInfoVO.getQestnrId(), userInfo);
+        assertLoggedIn(userInfo);
 
         QQustnrIem qustnrIem = QQustnrIem.qustnrIem;
         QQustnrRspnsResult qustnrRspnsResult = QQustnrRspnsResult.qustnrRspnsResult;
@@ -78,7 +73,7 @@ public class EgovQustnrRspnsResultServiceImpl extends EgovAbstractServiceImpl im
 
     @Override
     public List<QustnrRspnsResultESStatsDTO> qustnrRspnsResultESStats(QestnrInfoVO qestnrInfoVO, Map<String, String> userInfo) {
-        assertQestnrOwner(qestnrInfoVO.getQustnrTmplatId(), qestnrInfoVO.getQestnrId(), userInfo);
+        assertLoggedIn(userInfo);
 
         QQustnrRspnsResult qustnrRspnsResult = QQustnrRspnsResult.qustnrRspnsResult;
 
@@ -101,21 +96,11 @@ public class EgovQustnrRspnsResultServiceImpl extends EgovAbstractServiceImpl im
         )).collect(Collectors.toList());
     }
 
-    private void assertQestnrOwner(String qustnrTmplatId, String qestnrId, Map<String, String> userInfo) {
+    // ì„¤ë¬¸ í†µê³„ëŠ” ì„¤ë¬¸ ì°¸ì—¬ í™”ë©´ì—ì„œë„ ì¡°íšŒí•˜ë¯€ë¡œ ë“±ë¡ì í™•ì¸ ëŒ€ì‹  ë¡œê·¸ì¸ ì—¬ë¶€ë§Œ í™•ì¸í•œë‹¤.
+    private void assertLoggedIn(Map<String, String> userInfo) {
         String uniqId = userInfo != null ? userInfo.get("uniqId") : null;
         if (ObjectUtils.isEmpty(uniqId)) {
-            throw new IllegalStateException("ÀÎÁõ Á¤º¸°¡ ¾ø½À´Ï´Ù.");
-        }
-        QestnrInfoId qestnrInfoId = new QestnrInfoId();
-        qestnrInfoId.setQustnrTmplatId(qustnrTmplatId);
-        qestnrInfoId.setQestnrId(qestnrId);
-        QestnrInfo qestnrInfo = qestnrInfoRepository.findById(qestnrInfoId).orElse(null);
-        if (qestnrInfo == null) {
-            throw new IllegalStateException("±ÇÇÑÀÌ ¾ø½À´Ï´Ù.");
-        }
-        // 2026.07.13 KISA º¸¾ÈÃë¾àÁ¡ Á¶Ä¡
-        if (!Objects.equals(uniqId, qestnrInfo.getFrstRegisterId())) {
-            throw new IllegalStateException("±ÇÇÑÀÌ ¾ø½À´Ï´Ù.");
+            throw new IllegalStateException("ì¸ì¦ ì •ë³´ê°€ ì—†ìŠµë‹ˆë‹¤.");
         }
     }
 
